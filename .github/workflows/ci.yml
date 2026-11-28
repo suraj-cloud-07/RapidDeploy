@@ -1,3 +1,4 @@
+
 name: RapidDeploy CI
 
 on:
@@ -15,6 +16,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Terraform checks
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Initialize Terraform
+        run: terraform -chdir=terraform init -backend=false
+
+      - name: Check Terraform formatting
+        run: terraform -chdir=terraform fmt -check -recursive
+
+      - name: Validate Terraform configuration
+        run: terraform -chdir=terraform validate
+
+      # Python checks
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -31,5 +46,7 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q app tests wsgi.py
 
+      # Docker build
       - name: Build Docker image
         run: docker build -t rapiddeploy:ci .
+

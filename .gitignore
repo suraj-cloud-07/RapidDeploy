@@ -22,6 +22,7 @@ htmlcov/
 *.tfstate.*
 *.tfvars
 !terraform.tfvars.example
+!terraform/terraform.tfvars.example
 
 # IDE
 .vscode/
