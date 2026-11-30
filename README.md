@@ -184,7 +184,7 @@ After testing:
 - [x] GitHub Actions CI pipeline
 - [x] Terraform configuration and validation
 - [x] GitHub repository
-- [ ] Deployment documentation and screenshots
+- [x] Deployment documentation and screenshots
 - [ ] AWS deployment and verification
 - [ ] Final project walkthrough video
 
