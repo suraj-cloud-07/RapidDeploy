@@ -24,6 +24,8 @@ flowchart TD
     D --> G[CI Result]
     E --> G
     F --> G
+```
+
 ### Local Application Deployment
 
 ```mermaid
