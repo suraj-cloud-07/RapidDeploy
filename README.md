@@ -14,13 +14,11 @@ RapidDeploy is a containerized Python Flask application with an automated CI pip
 
 ```mermaid
 flowchart TD
-    A[Developer] -->|Git Push / Pull Request| B[GitHub Repository]
+    A[Developer] --> B[GitHub Repository]
     B --> C[GitHub Actions]
-
-    C --> D[Terraform Init / Format / Validate]
-    C --> E[Python Tests and Syntax Check]
-    C --> F[Docker Image Build]
-
+    C --> D[Terraform Validation]
+    C --> E[Python Tests]
+    C --> F[Docker Build]
     D --> G[CI Result]
     E --> G
     F --> G
@@ -33,10 +31,10 @@ flowchart TD
     A[Client / Browser] --> B[Nginx Reverse Proxy]
     B --> C[Flask Application]
     C --> D[Gunicorn Server]
-
-    E[Docker Compose] -. Manages .-> B
-    E -. Manages .-> C
+    E[Docker Compose] --> B
+    E --> C
 ```
+
 ## Technology Stack
 
 | Technology | Purpose |
