@@ -1,3 +1,5 @@
+import os
+
 from flask import Blueprint, jsonify
 
 main = Blueprint("main", __name__)
@@ -25,5 +27,6 @@ def info():
         "application": "RapidDeploy",
         "version": "1.0.0",
         "technology": "Python Flask",
-        "environment": "Development"
+        "environment": os.getenv("APP_ENV", "Development")
     })
+

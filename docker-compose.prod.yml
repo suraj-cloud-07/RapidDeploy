@@ -1,4 +1,9 @@
+
 services:
+  app:
+    environment:
+      APP_ENV: Production
+
   nginx:
     ports:
       - "80:80"
