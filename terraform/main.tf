@@ -77,6 +77,12 @@ resource "aws_instance" "rapiddeploy" {
     http_endpoint = "enabled"
     http_tokens   = "required"
   }
+  root_block_device {
+    volume_size           = 8
+    volume_type           = "gp3"
+    encrypted             = true
+    delete_on_termination = true
+  }
 
   tags = {
     Name    = var.project_name
