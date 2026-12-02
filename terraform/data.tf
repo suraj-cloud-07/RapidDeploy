@@ -22,3 +22,14 @@ data "aws_ami" "ubuntu" {
     values = ["ebs"]
   }
 }
+# Discover the existing default VPC
+data "aws_vpc" "default" {
+  default = true
+}
+
+# Discover an existing default subnet
+data "aws_subnet" "default" {
+  vpc_id            = data.aws_vpc.default.id
+  availability_zone = "ap-southeast-2a"
+  default_for_az    = true
+}

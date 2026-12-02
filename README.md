@@ -153,7 +153,7 @@ AWS deployment is not part of the current CI workflow. Cloud deployment will be 
 
 - Terraform variable files containing private configuration are excluded from Git.
 - The example variables file is provided for reference.
-- SSH access is restricted through a configurable CIDR block.
+- Secure EC2 access uses AWS Systems Manager Session Manager, without inbound SSH or an EC2 key pair.
 - The application container runs as a non-root user.
 - AWS credentials and secrets must never be committed to the repository.
 

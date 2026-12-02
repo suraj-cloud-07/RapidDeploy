@@ -1,4 +1,3 @@
-
 # RapidDeploy – Deployment Guide
 
 This guide explains how to configure, run, verify, and troubleshoot RapidDeploy locally using Docker Compose and how to prepare its AWS infrastructure using Terraform.
@@ -158,9 +157,12 @@ The Terraform configuration defines:
 
 - AWS provider and region.
 - Latest Ubuntu 24.04 LTS AMI lookup.
-- EC2 security group.
+- EC2 security group with public HTTP access.
 - EC2 instance using the configured instance type.
-- User-data script for automated Docker installation and application deployment.
+- IAM role for EC2 Systems Manager access.
+- AWS-managed `AmazonSSMManagedInstanceCore` policy attachment.
+- IAM instance profile associated with the EC2 instance.
+- User-data script for Docker installation, SSM Agent setup, and application deployment.
 - Infrastructure outputs.
 
 ### Configure Terraform Variables
@@ -177,9 +179,11 @@ Create your private variable file using the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-Edit `terraform.tfvars` and configure your AWS region, instance type, project name, and SSH allowed CIDR.
+Edit `terraform.tfvars` and configure:
 
-Use your own public IP with `/32` for SSH access.
+- AWS region.
+- EC2 instance type.
+- Project name.
 
 Never commit `terraform.tfvars` or AWS credentials to GitHub.
 
@@ -211,17 +215,55 @@ terraform plan
 
 Review the plan carefully before considering deployment.
 
-**AWS permissions note:** Terraform planning requires the AWS identity to have the necessary EC2 permissions, including `ec2:DescribeImages` for the Ubuntu AMI lookup. If access is denied, resolve the IAM permissions before proceeding.
+**AWS permissions note:** Terraform requires sufficient permissions for the EC2 and IAM operations defined in the configuration. The Ubuntu AMI lookup also requires `ec2:DescribeImages`. IAM role creation, policy attachment, instance-profile management, and EC2 operations may require additional permissions.
+
+If access is denied, resolve the restrictions through the authorized AWS account or lab administrator. Do not attempt to bypass lab restrictions or grant yourself unauthorized permissions.
 
 ### Automated EC2 Setup
 
 The `user_data.sh` script runs during EC2 initialization. It:
 
 1. Updates Ubuntu packages.
-2. Installs Docker, Docker Compose v2, and Git.
+2. Installs Docker, Docker Compose v2, Git, and Snap.
 3. Enables and starts Docker.
-4. Clones the RapidDeploy GitHub repository.
-5. Starts the production Docker Compose deployment.
+4. Starts the Snap service and checks its readiness.
+5. Installs AWS Systems Manager Agent if it is not already installed.
+6. Starts the SSM Agent.
+7. Clones the RapidDeploy GitHub repository.
+8. Starts the production Docker Compose deployment.
+
+Initialization output is written to:
+
+```text
+/var/log/rapiddeploy-user-data.log
+```
+
+### Secure EC2 Access with AWS Systems Manager Session Manager
+
+RapidDeploy is configured to use AWS Systems Manager Session Manager instead of SSH.
+
+The configuration:
+
+- Does not open inbound SSH port 22.
+- Does not require an EC2 SSH key pair.
+- Attaches an IAM instance profile to EC2.
+- Uses the AWS-managed `AmazonSSMManagedInstanceCore` policy.
+- Requires the SSM Agent to be installed and running.
+
+To connect after a successful deployment:
+
+1. Open the AWS Management Console.
+2. Navigate to Systems Manager.
+3. Open Session Manager.
+4. Select Start session.
+5. Select the registered RapidDeploy EC2 instance.
+6. Start the session.
+
+The instance must appear as a managed and online node in Systems Manager.
+
+The IAM identity starting the session must also have permission to use Session Manager.
+
+**Network requirement:** The EC2 instance needs outbound HTTPS connectivity on port 443 to the Systems Manager endpoints. This can be provided through internet connectivity or suitable VPC endpoints. The selected subnet and routing must be verified before deployment.
 
 ### Terraform Outputs
 
@@ -245,11 +287,12 @@ EC2 instances, attached storage, and public IPv4 addresses may incur charges.
 Before deployment:
 
 - Review AWS billing and remaining credits.
-- Confirm IAM permissions.
+- Confirm the required IAM permissions.
+- Verify the VPC, subnet, and network connectivity.
 - Review the Terraform plan.
 - Understand the expected resource costs.
 
-**SSH configuration:** The current security group allows SSH traffic, but the EC2 instance does not yet have an SSH key pair configured. Resolve the SSH access configuration before deploying. Alternatively, use an appropriate secure access method such as AWS Systems Manager Session Manager.
+The security group permits public HTTP traffic on port 80. SSH access is not enabled.
 
 Do not run `terraform apply` without explicitly reviewing and approving the deployment.
 
