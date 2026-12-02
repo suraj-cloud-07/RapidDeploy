@@ -1,175 +1,107 @@
-# RapidDeploy – Deployment Guide
+# RapidDeploy – Automated CI/CD Pipeline
 
-This guide explains how to configure, run, verify, troubleshoot, and deploy RapidDeploy locally and on AWS using Docker Compose and Terraform.
+A containerized Python Flask application with an automated CI/CD pipeline, Nginx reverse proxy, and AWS EC2 deployment provisioned using Terraform.
 
-RapidDeploy is a containerized Python Flask application deployed behind an Nginx reverse proxy. Terraform provisions the AWS infrastructure, while an EC2 user-data script automates application deployment.
+RapidDeploy demonstrates how developers can automate application testing, containerization, infrastructure provisioning, and deployment using modern DevOps tools.
 
-## Prerequisites
+## Project Overview
 
-Make sure the following tools are installed:
+RapidDeploy automates the deployment workflow from source code to a running application.
 
-| Tool | Purpose |
+The project combines:
+- Python and Flask for the application.
+- Docker for application containerization.
+- Docker Compose for multi-container orchestration.
+- Nginx as a reverse proxy.
+- GitHub Actions for continuous integration.
+- Terraform for AWS infrastructure provisioning.
+- AWS EC2 and Systems Manager for cloud deployment and instance management.
+
+## Architecture
+
+### Application Deployment Architecture
+
+```mermaid
+flowchart TD
+    A[Client / Browser] --> B[Nginx Reverse Proxy]
+    B --> C[Flask Application]
+    C --> D[Gunicorn WSGI Server]
+    E[Docker Compose] --> B
+    E --> C
+```
+
+### CI/CD Pipeline Architecture
+
+```mermaid
+flowchart TD
+    A[Developer] --> B[GitHub Repository]
+    B --> C[GitHub Actions]
+    C --> D[Terraform Validation]
+    C --> E[Python Checks and Tests]
+    C --> F[Docker Image Build]
+    D --> G[CI Result]
+    E --> G
+    F --> G
+```
+
+### AWS Infrastructure Architecture
+
+```mermaid
+flowchart TD
+    A[Terraform] --> B[AWS Infrastructure]
+    B --> C[EC2 Instance]
+    B --> D[Security Group]
+    B --> E[IAM Role and Instance Profile]
+    C --> F[Docker and Docker Compose]
+    F --> G[Nginx Container]
+    G --> H[Flask Application Container]
+    E --> I[AWS Systems Manager]
+    J[Client / Browser] -->|HTTP Port 80| D
+    D --> G
+```
+
+## Technology Stack
+
+| Technology | Purpose |
 |---|---|
-| Git | Clone the project repository |
-| Python 3.14+ | Run the application and tests |
-| Docker | Build and run containers |
-| Docker Compose v2 | Manage application services |
-| Terraform | Provision AWS infrastructure |
-| AWS CLI | Interact with AWS services |
-| Linux / Ubuntu | Development environment |
+| Python 3.14 | Application development |
+| Flask | Web application framework |
+| Gunicorn | WSGI application server |
+| Docker | Containerization |
+| Docker Compose | Container orchestration |
+| Nginx | Reverse proxy |
+| Git and GitHub | Version control and source code hosting |
+| GitHub Actions | CI automation |
+| Terraform | Infrastructure as Code |
+| AWS EC2 | Cloud compute |
+| AWS IAM | Instance permissions and access control |
+| AWS Systems Manager | Secure instance management |
+| Ubuntu 24.04 | EC2 operating system |
 
-Verify your installations:
+## Application Features
 
-```bash
-git --version
-python3 --version
-docker --version
-docker compose version
-terraform --version
-aws --version
-```
+- Flask application with three HTTP endpoints.
+- JSON responses from application routes.
+- Dedicated health-check endpoint.
+- Gunicorn production application server.
+- Dockerized application running as a non-root user.
+- Nginx reverse proxy.
+- Docker Compose service orchestration.
+- Application health checks.
+- Automated Python testing.
+- GitHub Actions CI workflow.
+- Terraform-managed AWS infrastructure.
+- AWS Systems Manager access without opening SSH port 22.
 
-## 1. Clone the Repository
+## Application Endpoints
 
-Clone the GitHub repository:
+| Endpoint | Description | Expected Status |
+|---|---|---|
+| `/` | Application welcome response | HTTP 200 |
+| `/health` | Application health check | HTTP 200 |
+| `/api/info` | Application and technology information | HTTP 200 |
 
-```bash
-git clone https://github.com/suraj-cloud-07/RapidDeploy.git
-cd RapidDeploy
-```
-
-Create and activate a Python virtual environment:
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-Install development dependencies:
-
-```bash
-python -m pip install -r requirements-dev.txt
-```
-
-Run automated tests:
-
-```bash
-python -m pytest -v
-```
-
-Expected result:
-
-```text
-3 passed
-```
-
-Build the Docker image:
-
-```bash
-docker build -t rapiddeploy:latest .
-```
-
-## 2. Run with Docker Compose
-
-Start the application and Nginx reverse proxy:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
-```
-
-Check container status:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml ps
-```
-
-Inspect application logs:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f
-```
-
-The development application will be available at:
-
-```text
-http://localhost:8080
-```
-
-### Verify the application
-
-Test the homepage:
-
-```bash
-curl http://localhost:8080/
-```
-
-Test the health endpoint:
-
-```bash
-curl http://localhost:8080/health
-```
-
-Test the application information endpoint:
-
-```bash
-curl http://localhost:8080/api/info
-```
-
-### Stop the application
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml down
-```
-
-## 3. Troubleshooting
-
-### Docker daemon is not running
-
-If Docker commands fail because the Docker daemon is unavailable, open Docker Desktop and make sure its engine is running.
-
-Verify the connection:
-
-```bash
-docker info
-```
-
-### Port 8080 is already in use
-
-Identify the process using the port:
-
-```bash
-sudo lsof -i :8080
-```
-
-Stop the conflicting application safely or change the development port in `docker-compose.dev.yml`.
-
-### Application container is unhealthy
-
-Check container status:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml ps
-```
-
-Inspect application logs:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml logs app
-```
-
-Inspect Nginx logs:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml logs nginx
-```
-
-### Verify application health
-
-```bash
-curl http://localhost:8080/health
-```
-
-Expected response:
+Example health-check response:
 
 ```json
 {
@@ -177,189 +109,7 @@ Expected response:
 }
 ```
 
-## 4. AWS Infrastructure Deployment with Terraform
-
-Terraform configuration is located in the `terraform/` directory.
-
-### Infrastructure Components
-
-The Terraform configuration defines:
-
-- AWS provider and deployment region.
-- Latest Ubuntu 24.04 LTS AMI lookup.
-- Default VPC and selected subnet lookup.
-- EC2 security group with public HTTP access.
-- EC2 instance using the configured instance type.
-- Encrypted 8 GB gp3 root EBS volume.
-- Root volume configured for deletion on instance termination.
-- IAM role for EC2 Systems Manager access.
-- AWS-managed `AmazonSSMManagedInstanceCore` policy attachment.
-- IAM instance profile associated with EC2.
-- User-data script for Docker installation, SSM Agent setup, and application deployment.
-- Infrastructure outputs.
-
-### Configure Terraform Variables
-
-Navigate to the Terraform directory:
-
-```bash
-cd terraform
-```
-
-Create your private variable file:
-
-```bash
-cp terraform.tfvars.example terraform.tfvars
-```
-
-Edit `terraform.tfvars` and configure:
-
-- AWS region.
-- EC2 instance type.
-- Project name.
-
-Never commit `terraform.tfvars`, Terraform state files, AWS credentials, or other secrets to GitHub.
-
-### Initialize and Validate Terraform
-
-Initialize the Terraform working directory:
-
-```bash
-terraform init
-```
-
-Check formatting:
-
-```bash
-terraform fmt -check -recursive
-```
-
-Validate the configuration:
-
-```bash
-terraform validate
-```
-
-Review the proposed infrastructure changes:
-
-```bash
-terraform plan
-```
-
-Review the plan carefully before deployment.
-
-**AWS permissions note:** Terraform requires sufficient permissions for the EC2 and IAM operations defined in the configuration. The Ubuntu AMI lookup also requires `ec2:DescribeImages`. IAM role creation, policy attachment, instance-profile management, and EC2 operations may require additional permissions.
-
-If access is denied, resolve the restrictions through the authorized AWS account or lab administrator. Do not bypass lab restrictions or grant yourself unauthorized permissions.
-
-### Deploy the infrastructure
-
-Only after reviewing the plan and confirming the expected resources:
-
-```bash
-terraform apply
-```
-
-Review the plan presented by Terraform and explicitly approve the operation when prompted.
-
-### Automated EC2 Setup
-
-The `user_data.sh` script runs during EC2 initialization. It:
-
-1. Updates Ubuntu packages.
-2. Installs Docker, Docker Compose v2, Git, Snap, and supporting tools.
-3. Enables and starts Docker.
-4. Starts the Snap service and checks its readiness.
-5. Installs AWS Systems Manager Agent if it is not already installed.
-6. Starts the SSM Agent.
-7. Clones the RapidDeploy GitHub repository.
-8. Builds the application Docker image.
-9. Starts the production Docker Compose deployment.
-10. Checks the application health endpoint.
-11. Reports initialization success or failure.
-
-Initialization output is written to:
-
-```text
-/var/log/rapiddeploy-user-data.log
-```
-
-If deployment fails, inspect the user-data log through an SSM session:
-
-```bash
-sudo tail -n 100 /var/log/rapiddeploy-user-data.log
-```
-
-### Secure EC2 Access with AWS Systems Manager Session Manager
-
-RapidDeploy uses AWS Systems Manager Session Manager instead of SSH.
-
-The configuration:
-
-- Does not open inbound SSH port 22.
-- Does not require an EC2 SSH key pair.
-- Attaches an IAM instance profile to EC2.
-- Uses the AWS-managed `AmazonSSMManagedInstanceCore` policy.
-- Requires the SSM Agent to be installed and running.
-
-To connect:
-
-1. Open the AWS Management Console.
-2. Navigate to Systems Manager.
-3. Open Session Manager.
-4. Select Start session.
-5. Select the registered RapidDeploy EC2 instance.
-6. Start the session.
-
-The instance must appear as a managed and online node in Systems Manager.
-
-The IAM identity starting the session must also have the appropriate Session Manager permissions.
-
-**Network requirement:** The EC2 instance needs outbound HTTPS connectivity on port 443 to the Systems Manager endpoints. This can be provided through internet connectivity or suitable VPC endpoints.
-
-## 5. AWS Deployment – Verified Configuration
-
-The following information describes the RapidDeploy AWS deployment completed and tested on 2 December 2026.
-
-### Deployment Configuration
-
-| Configuration | Deployed value |
-|---|---|
-| Cloud provider | Amazon Web Services |
-| AWS region | `ap-southeast-2` |
-| Availability Zone | `ap-southeast-2a` |
-| Operating system | Ubuntu 24.04 LTS |
-| EC2 instance type | `t3.micro` |
-| EC2 instance ID | `i-0ff7e2d2b29244886` |
-| Public IP | `16.179.146.37` |
-| Security group | `sg-08dde0c99329f3579` |
-| Root storage | 8 GB gp3, encrypted |
-| Application server | Gunicorn |
-| Reverse proxy | Nginx |
-| Container orchestration | Docker Compose |
-| Remote administration | AWS Systems Manager |
-
-### Application URLs
-
-The deployed application is accessible through the EC2 public IP:
-
-| Endpoint | URL | Purpose |
-|---|---|---|
-| Homepage | `http://16.179.146.37/` | Application welcome response |
-| Health check | `http://16.179.146.37/health` | Application health status |
-| API information | `http://16.179.146.37/api/info` | Application and technology information |
-
-### Deployment Verification
-
-All three endpoints were successfully tested using `curl`.
-
-**Homepage test:**
-
-```bash
-curl -i http://16.179.146.37/
-```
-
-Expected response:
+Example welcome response:
 
 ```json
 {
@@ -369,259 +119,293 @@ Expected response:
 }
 ```
 
-**Health check:**
+## CI/CD Pipeline
 
-```bash
-curl -i http://16.179.146.37/health
-```
+The project uses GitHub Actions to automatically validate the application and infrastructure configuration.
 
-Expected response:
+The CI workflow performs the following steps:
 
-```json
-{
-  "status": "healthy"
-}
-```
+1. Checks out the repository.
+2. Sets up Terraform.
+3. Checks Terraform formatting.
+4. Initializes Terraform with the backend disabled.
+5. Validates Terraform configuration.
+6. Sets up Python 3.14.
+7. Installs project development dependencies.
+8. Compiles Python source files.
+9. Checks installed Python dependencies.
+10. Runs automated tests using Pytest.
+11. Builds the Docker image.
 
-**API information:**
+The workflow also contains a deployment job that depends on the test job and runs on pushes to the `main` branch.
 
-```bash
-curl -i http://16.179.146.37/api/info
-```
+**CI verification:** The GitHub Actions workflow completed successfully during project validation.
 
-Expected response:
+## AWS Deployment
 
-```json
-{
-  "application": "RapidDeploy",
-  "environment": "Development",
-  "technology": "Python Flask",
-  "version": "1.0.0"
-}
-```
+RapidDeploy was successfully deployed to AWS using Terraform.
 
-The tested endpoints returned:
+### Infrastructure Provisioned
+
+| Resource | Configuration |
+|---|---|
+| Cloud provider | AWS |
+| Region | Asia Pacific (Sydney) – `ap-southeast-2` |
+| Compute | EC2 |
+| Instance type | `t3.micro` |
+| Operating system | Ubuntu 24.04 LTS |
+| Root storage | 8 GB gp3, encrypted |
+| Network security | HTTP on port 80 |
+| Instance management | AWS Systems Manager |
+| Container runtime | Docker |
+| Application proxy | Nginx |
+
+### Automated Deployment
+
+Terraform provisions the infrastructure and passes a user-data script to the EC2 instance.
+
+The bootstrap script:
+
+1. Installs Docker and required packages.
+2. Configures Docker services.
+3. Installs and starts AWS Systems Manager Agent.
+4. Clones the RapidDeploy repository.
+5. Builds the application image.
+6. Starts the production Docker Compose services.
+7. Waits for the application health check to pass.
+
+The initialization log is stored at:
 
 ```text
-HTTP/1.1 200 OK
-Server: nginx/1.31.10
+/var/log/rapiddeploy-user-data.log
 ```
 
-The SSM Agent was also verified as online.
+### Secure Instance Management
 
-These tests confirm that the deployed application was reachable through the public EC2 address and that Nginx successfully forwarded requests to the application.
+The EC2 instance uses AWS Systems Manager Session Manager.
 
-**Note:** The API currently reports `Development` as its environment value. This is the application's reported configuration, not a claim that the infrastructure is a development-only AWS environment.
+- No inbound SSH port 22 is required.
+- No SSH key pair is required.
+- An IAM instance profile provides the required SSM permissions.
+- The AWS-managed `AmazonSSMManagedInstanceCore` policy is attached to the EC2 role.
 
-## 6. AWS Monitoring and Troubleshooting
+### Live Deployment Verification
 
-### Check EC2 instance state
+The deployed application was tested using HTTP requests against all three endpoints.
+
+| Endpoint | Result |
+|---|---|
+| `/` | HTTP 200 OK |
+| `/health` | HTTP 200 OK |
+| `/api/info` | HTTP 200 OK |
+
+The Nginx reverse proxy successfully served the application responses.
+
+**Note:** The AWS deployment was a temporary demonstration environment. Check the AWS account before expecting the endpoint to remain available.
+
+## Screenshots
+
+### Application Homepage
+
+![RapidDeploy Homepage](docs/screenshots/01-homepage.png)
+
+### Application Health Check
+
+![RapidDeploy Health Check](docs/screenshots/02-health-check.png)
+
+### Application API Information
+
+![RapidDeploy API Information](docs/screenshots/03-api-info.png)
+
+### GitHub Actions CI Success
+
+![GitHub Actions CI Success](docs/screenshots/04-github-actions-success.png)
+
+## Local Setup
+
+### Prerequisites
+
+- Git
+- Python 3.14+
+- Docker
+- Docker Compose v2
+- Terraform
+- Ubuntu or another Linux environment
+
+### Clone the Repository
 
 ```bash
-aws ec2 describe-instances \
-  --instance-ids i-0ff7e2d2b29244886 \
-  --region ap-southeast-2 \
-  --query 'Reservations[*].Instances[*].[InstanceId,State.Name,PublicIpAddress,InstanceType]' \
-  --output table
+git clone https://github.com/suraj-cloud-07/RapidDeploy.git
+cd RapidDeploy
 ```
 
-### Check EC2 status checks
+### Install Dependencies and Run Tests
 
 ```bash
-aws ec2 describe-instance-status \
-  --instance-ids i-0ff7e2d2b29244886 \
-  --region ap-southeast-2 \
-  --include-all-instances \
-  --output table
+python3 -m venv venv
+source venv/bin/activate
+
+python -m pip install -r requirements-dev.txt
+python -m pytest -v
 ```
 
-### Check SSM registration
+### Run with Docker Compose
 
 ```bash
-aws ssm describe-instance-information \
-  --region ap-southeast-2 \
-  --query 'InstanceInformationList[*].[InstanceId,PingStatus,AgentVersion]' \
-  --output table
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 ```
 
-### Test public application connectivity
+Open the application:
 
-```bash
-curl -i --max-time 15 http://16.179.146.37/health
+```text
+http://localhost:8080
 ```
 
-### Inspect containers through SSM
-
-After opening an SSM session:
+Stop the containers:
 
 ```bash
-cd /opt/RapidDeploy
+docker compose -f docker-compose.yml -f docker-compose.dev.yml down
 ```
 
-Check running containers:
+For complete local and AWS deployment instructions, see [Deployment Guide](docs/DEPLOYMENT.md).
+
+## Terraform Infrastructure Management
+
+Terraform configuration is available in the `terraform/` directory.
+
+Initialize Terraform:
 
 ```bash
-sudo docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.prod.yml ps
+cd terraform
+terraform init
 ```
 
-Inspect application logs:
+Format and validate:
 
 ```bash
-sudo docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.prod.yml logs app
+terraform fmt -check -recursive
+terraform validate
 ```
 
-Inspect Nginx logs:
+Review infrastructure changes:
 
 ```bash
-sudo docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.prod.yml logs nginx
+terraform plan
 ```
 
-Inspect user-data initialization logs:
+Deploy only after reviewing and approving the plan:
 
 ```bash
-sudo tail -n 100 /var/log/rapiddeploy-user-data.log
+terraform apply
 ```
 
-### Common AWS Deployment Issues
-
-**HTTP endpoint is unavailable**
-
-Check:
-
-- EC2 instance state.
-- EC2 system and instance status checks.
-- Security group inbound HTTP rule on TCP port 80.
-- Docker container status.
-- Nginx logs.
-- Flask/Gunicorn application logs.
-
-**SSM instance is offline**
-
-Check:
-
-- IAM instance profile attachment.
-- `AmazonSSMManagedInstanceCore` policy.
-- SSM Agent service status.
-- Outbound HTTPS connectivity.
-- Systems Manager endpoint connectivity.
-
-**Docker containers are not running**
-
-Inspect:
+View deployment outputs:
 
 ```bash
-sudo docker ps -a
+terraform output
 ```
 
-Then inspect container logs:
+**Important:** AWS resources may incur charges. Review the estimated costs and AWS billing before deployment.
+
+## AWS Cost Management and Cleanup
+
+This project uses AWS resources that may generate charges, including EC2 compute, EBS storage, and public IPv4 addresses.
+
+To remove Terraform-managed infrastructure when the demonstration is complete:
 
 ```bash
-sudo docker logs <container-name>
-```
-
-Do not terminate or recreate infrastructure just because an application endpoint fails. Diagnose the actual cause first.
-
-## 7. AWS Cost and Safety
-
-AWS resources may incur charges even when the application receives little or no traffic.
-
-The deployment uses:
-
-- One `t3.micro` EC2 instance.
-- An 8 GB gp3 EBS root volume.
-- A public IPv4 address.
-- A security group allowing inbound HTTP on port 80.
-
-The public IP is exposed to the internet. The deployment currently uses HTTP rather than HTTPS, so do not use it to transmit sensitive information.
-
-### Cost-control checklist
-
-Before and during deployment:
-
-- Review AWS Billing and Cost Explorer.
-- Check remaining AWS credits and their applicable services.
-- Remember that credits do not guarantee every resource charge is covered.
-- Monitor EC2, EBS, and public IPv4-related costs.
-- Avoid leaving the instance running after the demo period.
-- Remove unused infrastructure when finished.
-
-The instance was intended for a short demonstration period of up to 48 hours. Actual charges depend on AWS pricing, usage, and applicable credits.
-
-## 8. Terraform Cleanup
-
-**Important:** Destroying the Terraform-managed infrastructure terminates the EC2 instance and removes the resources managed by this Terraform configuration.
-
-When the demonstration is finished and you are ready to remove the deployment, navigate to the Terraform directory:
-
-```bash
-cd ~/RapidDeploy/terraform
-```
-
-Review the resources Terraform manages:
-
-```bash
-terraform state list
-```
-
-Review the destruction plan:
-
-```bash
+cd terraform
 terraform plan -destroy
-```
-
-If the plan contains only the intended RapidDeploy resources and you are ready to remove them:
-
-```bash
 terraform destroy
 ```
 
-Review the plan and explicitly confirm the destruction when prompted.
+Review the proposed destruction carefully and confirm only when ready.
 
-### Verify AWS Cleanup
+After cleanup, verify that the EC2 instance, security group, IAM instance profile, and other project resources have been removed. Check AWS Billing and Cost Explorer for any remaining charges.
 
-After destruction, verify that:
+Never commit AWS credentials, `terraform.tfvars`, or Terraform state files to GitHub.
 
-- The RapidDeploy EC2 instance is terminated.
-- The RapidDeploy security group has been removed.
-- The RapidDeploy IAM instance profile has been removed.
-- The RapidDeploy IAM role and its policy attachment have been removed.
-- The attached EC2 storage has been deleted as configured.
+## Project Structure
 
-Check EC2 instance status:
-
-```bash
-aws ec2 describe-instances \
-  --instance-ids i-0ff7e2d2b29244886 \
-  --region ap-southeast-2 \
-  --query 'Reservations[*].Instances[*].[InstanceId,State.Name]' \
-  --output table
+```text
+RapidDeploy/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── app/
+│   ├── __init__.py
+│   └── routes.py
+│
+├── docs/
+│   ├── screenshots/
+│   │   ├── 01-homepage.png
+│   │   ├── 02-health-check.png
+│   │   ├── 03-api-info.png
+│   │   └── 04-github-actions-success.png
+│   └── DEPLOYMENT.md
+│
+├── nginx/
+│   └── default.conf
+│
+├── terraform/
+│   ├── data.tf
+│   ├── main.tf
+│   ├── outputs.tf
+│   ├── provider.tf
+│   ├── user_data.sh
+│   ├── variables.tf
+│   └── terraform.tfvars.example
+│
+├── tests/
+│   └── test_app.py
+│
+├── Dockerfile
+├── docker-compose.yml
+├── docker-compose.dev.yml
+├── docker-compose.prod.yml
+├── requirements.txt
+├── requirements-dev.txt
+├── wsgi.py
+├── .dockerignore
+├── .gitignore
+└── README.md
 ```
 
-Finally, review AWS Billing and Cost Explorer for any remaining charges.
+## Key Learning Outcomes
 
-Do not delete Terraform state files before completing cleanup. Terraform needs its state to identify and destroy the resources it manages.
+Through RapidDeploy, I gained practical experience with:
 
-## 9. Project Repository
+- Building and testing Python Flask applications.
+- Containerizing applications with Docker.
+- Managing multi-container applications using Docker Compose.
+- Configuring Nginx as a reverse proxy.
+- Automating CI workflows using GitHub Actions.
+- Validating infrastructure using Terraform.
+- Provisioning AWS EC2 and IAM resources.
+- Configuring secure EC2 management through AWS Systems Manager.
+- Automating application deployment using EC2 user data.
+- Troubleshooting deployment and infrastructure permission issues.
+- Documenting infrastructure, deployment, and cleanup procedures.
 
-GitHub repository:
+## Future Improvements
 
-https://github.com/suraj-cloud-07/RapidDeploy
+- Add HTTPS using an SSL/TLS certificate.
+- Configure a custom domain.
+- Add automated deployment after successful CI validation.
+- Introduce monitoring and centralized logging.
+- Add application metrics and alerting.
+- Implement a Terraform remote backend with state locking.
 
-The repository includes:
+## Author
 
-- Flask application source code.
-- Automated application tests.
-- Dockerfile.
-- Docker Compose configurations.
-- Nginx reverse proxy configuration.
-- GitHub Actions CI workflow.
-- Terraform AWS infrastructure configuration.
-- EC2 user-data bootstrap script.
-- Deployment documentation.
-- Application and CI screenshots.
+**Suraj Barla**
+
+GitHub: [suraj-cloud-07](https://github.com/suraj-cloud-07)
+
+Project Repository: [RapidDeploy – Automated CI/CD Pipeline](https://github.com/suraj-cloud-07/RapidDeploy)
+
+---
+
+*Built as a hands-on Cloud and DevOps portfolio project to demonstrate application containerization, CI automation, Infrastructure as Code, and AWS deployment.*
