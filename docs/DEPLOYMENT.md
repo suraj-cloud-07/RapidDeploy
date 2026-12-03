@@ -394,7 +394,7 @@ Expected response:
 ```json
 {
   "application": "RapidDeploy",
-  "environment": "Development",
+  "environment": "Production",
   "technology": "Python Flask",
   "version": "1.0.0"
 }
@@ -411,7 +411,7 @@ The SSM Agent was also verified as online.
 
 These tests confirm that the deployed application was reachable through the public EC2 address and that Nginx successfully forwarded requests to the application.
 
-**Note:** The API currently reports `Development` as its environment value. This is the application's reported configuration, not a claim that the infrastructure is a development-only AWS environment.
+**Note:** The production deployment reports `Production` through the `/api/info` endpoint. The application is served by Gunicorn behind the Nginx reverse proxy.
 
 ## 6. AWS Monitoring and Troubleshooting
 
