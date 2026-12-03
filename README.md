@@ -23,41 +23,59 @@ The project combines:
 
 ```mermaid
 flowchart TD
-    A[Client / Browser] --> B[Nginx Reverse Proxy]
-    B --> C[Flask Application]
-    C --> D[Gunicorn WSGI Server]
+    A[Client / Browser] -->|HTTP| B[Nginx Reverse Proxy]
+    B -->|Proxy Request| C[Gunicorn WSGI Server]
+    C --> D[Flask Application]
     E[Docker Compose] --> B
     E --> C
+    E --> F[Container Health Checks]
 ```
 
 ### CI/CD Pipeline Architecture
 
+
 ```mermaid
 flowchart TD
     A[Developer] --> B[GitHub Repository]
-    B --> C[GitHub Actions]
-    C --> D[Terraform Validation]
-    C --> E[Python Checks and Tests]
-    C --> F[Docker Image Build]
-    D --> G[CI Result]
-    E --> G
-    F --> G
+    B -->|Push to main or Pull Request| C[GitHub Actions]
+    C --> D[Checkout Repository]
+
+    D --> E[Terraform Validation]
+    E --> F[Python Setup and Dependencies]
+    F --> G[Pytest Automated Tests]
+    G --> H[Python Syntax Check]
+    H --> I[Docker Image Build]
+
+    I --> J{All Checks Passed?}
+    J -->|Yes| K[CI Pipeline Successful]
+    J -->|No| L[CI Pipeline Failed]
 ```
+
 
 ### AWS Infrastructure Architecture
 
 ```mermaid
 flowchart TD
     A[Terraform] --> B[AWS Infrastructure]
-    B --> C[EC2 Instance]
+
+    B --> C[EC2 Instance - Ubuntu 24.04]
     B --> D[Security Group]
     B --> E[IAM Role and Instance Profile]
-    C --> F[Docker and Docker Compose]
-    F --> G[Nginx Container]
-    G --> H[Flask Application Container]
-    E --> I[AWS Systems Manager]
-    J[Client / Browser] -->|HTTP Port 80| D
-    D --> G
+
+    F[Client / Browser] -->|HTTP Port 80| D
+    D --> C
+
+    C --> G[Docker Compose]
+    G --> H[Nginx Container]
+    G --> I[Application Container - Gunicorn]
+
+    H -->|Reverse Proxy| I
+    I --> J[Flask Application]
+
+    E --> K[AWS Systems Manager Permissions]
+    L[Administrator] -->|Secure Session| M[AWS Systems Manager]
+    M --> N[SSM Agent on EC2]
+    K --> N
 ```
 
 ## Technology Stack
@@ -121,23 +139,28 @@ Example welcome response:
 
 ## CI/CD Pipeline
 
-The project uses GitHub Actions to automatically validate the application and infrastructure configuration.
+RapidDeploy uses GitHub Actions to automatically validate the application, infrastructure configuration, and Docker build.
 
-The CI workflow performs the following steps:
+The workflow is triggered by:
+- Pushes to the `main` branch.
+- Pull requests targeting the `main` branch.
 
-1. Checks out the repository.
+### CI Workflow Stages
+
+1. Checks out the GitHub repository.
 2. Sets up Terraform.
-3. Checks Terraform formatting.
-4. Initializes Terraform with the backend disabled.
+3. Initializes Terraform with the backend disabled.
+4. Checks Terraform formatting.
 5. Validates Terraform configuration.
 6. Sets up Python 3.14.
-7. Installs project development dependencies.
-8. Compiles Python source files.
-9. Checks installed Python dependencies.
-10. Runs automated tests using Pytest.
-11. Builds the Docker image.
+7. Installs project dependencies.
+8. Runs automated tests using Pytest.
+9. Checks Python syntax using `compileall`.
+10. Builds the Docker image.
 
-The workflow also contains a deployment job that depends on the test job and runs on pushes to the `main` branch.
+All stages run in the `test` job on an Ubuntu GitHub-hosted runner.
+
+**Deployment:** AWS infrastructure provisioning and application deployment are performed separately using Terraform and EC2 user data. The GitHub Actions workflow currently does not automatically deploy to AWS.
 
 **CI verification:** The GitHub Actions workflow completed successfully during project validation.
 
@@ -220,6 +243,32 @@ The Nginx reverse proxy successfully served the application responses.
 ### GitHub Actions CI Success
 
 ![GitHub Actions CI Success](docs/screenshots/04-github-actions-success.png)
+
+
+### AWS EC2 Instance
+
+The RapidDeploy application was deployed on an AWS EC2 instance.
+
+![AWS EC2 Instance](docs/screenshots/aws/01-ec2-instance.png)
+
+### Docker Containers on AWS
+
+The production application runs using Docker Compose with separate Nginx and Flask application containers.
+
+![Docker Containers](docs/screenshots/aws/02-docker-containers.png)
+
+### Production Health Check
+
+The production health endpoint returned HTTP 200 OK.
+
+![Production Health Check](docs/screenshots/aws/03-production-health.png)
+
+### Production API Response
+
+The production API successfully returned application information.
+
+![Production API](docs/screenshots/aws/04-production-api.png)
+
 
 ## Local Setup
 
